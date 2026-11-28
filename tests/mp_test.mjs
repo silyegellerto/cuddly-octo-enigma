@@ -37,7 +37,7 @@ class Player {
     const G = m.G;
     ok('saját ülés a 0.', m.players[0] && m.players[0].name.startsWith(this.name), JSON.stringify(m.players));
     if (!G) return;
-    ok('nincs botterv, eredeti osztás és felmutathatóság a nézetben', !('collect' in G) && !('deal' in G) && !('claimAt' in G));
+    ok('nincs botterv, eredeti osztás és felmutathatóság a nézetben', !('collect' in G) && !('deal' in G) && !('claimAt' in G) && !('acts' in G));
     if (G.phase === 'result' && this.claimed === m.deals && !this.done.has('cl' + m.deals)) {
       this.done.add('cl' + m.deals);
       ok('felmutatás után vége a leosztásnak (jó vagy hibás)', !!G.claimShow !== !!G.result.badClaim, JSON.stringify(G.result));

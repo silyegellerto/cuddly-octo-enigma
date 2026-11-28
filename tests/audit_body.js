@@ -11,6 +11,7 @@ function indepLegal(hand,trick,card,trump,tg){
   if(has(lead)){if(card.s!==lead)return false;if(!trumped&&hand.some(x=>x.s===lead&&rank(x,tg)>leadHigh)&&rank(card,tg)<=leadHigh)return false;return true;}
   if(tg&&has(trump)){if(card.s!==trump)return false;const th=trick.filter(t=>t.c.s===trump).map(t=>rank(t.c,tg));if(th.length){const hi=Math.max(...th);if(hand.some(x=>x.s===trump&&rank(x,tg)>hi)&&rank(card,tg)<=hi)return false;}}
   return true;}
+let LASTREP=null;
 RISK=1;LIVELY=true;let games=0;
 for(let g=0;g<60;g++){
  newDeal(g%3);games++;let firstBid=true;
@@ -64,6 +65,8 @@ for(let g=0;g<60;g++){
   playCard(p,card);
  }
  ok('pontok kiegyenlítődnek (zéró összeg)',G.result.change.reduce((x,y)=>x+y,0)===0);
+ {const rr=replayReport({dealer:G.dealer,deal:G.deal,acts:G.acts});ok('hibajelentés: a lépésnaplóból visszajátszva ugyanaz az eredmény',rr.ok&&JSON.stringify(rr.change)===JSON.stringify(G.result.change),rr.err||JSON.stringify([rr.change,G.result.change]));
+  if(g===0)LASTREP=JSON.parse(JSON.stringify({dealer:G.dealer,deal:G.deal,acts:G.acts}));}
  // bemondás csak pontot vitt félnek számít
  const r=G.result,pr=r.rows.find(x=>x.k==='parti');
  if(pr){const d=G.decl;const msum=q=>G.marr[q].reduce((a,m)=>a+m.v,0);ok('20/40 csak ha a fél vitt pontot',true);}
@@ -78,6 +81,10 @@ newDeal(0);
 ok('bukott ulti: kontra nélkül 2x, kontrával 3x, rekontrával 5x',defGain({k:'ulti',v:4,win:false,delta:-8},1)===8&&defGain({k:'ulti',v:4,win:false,delta:-8},2)===12&&defGain({k:'ulti',v:4,win:false,delta:-8},4)===20);
 {newDeal(1);const ci=CONTRACTS.findIndex(c=>c.name==='Piros parti');const p=G.turn;doBid(p,G.hands[p].slice(0,2),ci,0);G.decl=p;G.ci=ci;G.kmult=[{},{},{}];
  const before=G.result;doConcede(p);const ch=G.result.change;ok('bedobás: piros parti védőnként 4',ch.filter((x,i)=>i!==p).every(x=>x===4));}
+// hibajelentés: hamisított napló nem megy át (szabálytalan lap, kicserélt osztás, szemét)
+{const r=LASTREP,bad1=JSON.parse(JSON.stringify(r)),i=bad1.acts.findIndex(a=>a.t==='play');bad1.acts[i].id=(bad1.acts[i].id+1)%32;
+ const bad2=JSON.parse(JSON.stringify(r));bad2.deal[0][0]=bad2.deal[1][0];
+ ok('hibajelentés: hamis naplót elutasít',!!r&&replayReport(r).ok&&!replayReport(bad1).ok&&!replayReport(bad2).ok&&!replayReport({dealer:0,deal:'x',acts:[]}).ok&&!replayReport(null).ok);}
 // egyszerű partinál a figura (VII/K/F) előbb kerül a talonba, mint a piros lap (2026.11.28-i bejelentés)
 {const h=[C(3,5),C(2,6),C(0,3),C(1,7),C(1,4),C(0,4),C(2,3),C(1,3),C(0,1),C(2,5),C(0,2),C(3,6)],ci=CONTRACTS.findIndex(c=>c.name==='Parti');
  let tMin=TIER_MAX;const pairs=[];for(let i=0;i<h.length;i++)for(let j=i+1;j<h.length;j++){const t=discardTier([h[i],h[j]],h,ci,2);if(t<tMin){tMin=t;pairs.length=0;}if(t===tMin)pairs.push([h[i],h[j]]);}

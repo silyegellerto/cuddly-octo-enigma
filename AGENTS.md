@@ -15,6 +15,7 @@ A Claude Code a `CLAUDE.md`-n keresztül ezt olvassa be.
 - A szerver szigorú CSP-vel fut: nincs külső szkript vagy betűtípus-CDN, minden a fájlban vagy a repóban van.
 - Telefon (iPhone, kezdőképernyőről is) és számítógép: a felületi változást mindkét méretben nézd meg.
 - Ha claude.ai-ból dolgozol: a claude.ai-os artifact és a repó `ulti.html`-je mindig egyezzen.
+- Hibajelentés: ha Gellért egy jelentésszámra (#N) hivatkozik, olvasd ki: `curl "https://ulti.silyegellert.cc/api/hibak?kulcs=KULCS&id=N"` (a kulcsot ő adja meg, a repóba nem kerül), és a `data`-t a `replayReport`-tal játszd vissza. Leírás: `docs/HIBAJELENTES.md`.
 
 ## Tömör parancskimenet (rtk)
 

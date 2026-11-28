@@ -435,6 +435,8 @@ body.mp .log,body.mp #mLog{display:none}
 .mpf{display:flex;flex-direction:column;gap:6px;margin:10px 0}
 .mpf label{font-weight:700;font-size:calc(15px * var(--fs))}
 .mpf input{font:inherit;font-size:calc(18px * var(--fs));padding:10px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);min-width:0}
+.mpf textarea{font:inherit;font-size:calc(16px * var(--fs));padding:10px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);resize:vertical}
+body.mp #mReport{display:none}
 .mpf input.code{text-transform:uppercase;letter-spacing:.18em;font-weight:700}
 .mpcode{font-size:calc(40px * var(--fs));font-weight:800;letter-spacing:.16em;text-align:center;margin:6px 0 2px;font-variant-numeric:tabular-nums}
 .seats{list-style:none;padding:0;margin:12px 0;display:flex;flex-direction:column;gap:6px}
@@ -565,7 +567,7 @@ html{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:10
   <details class="log"><summary>Napló</summary><ol id="log"></ol></details>
   <footer class="foot">
     <div class="frow"><button class="btn ghost small" id="a2hsBtn" hidden>Tedd ki a kezdőképernyőre</button><a class="btn ghost small" id="fbLink" href="https://github.com/silyegellerto/cuddly-octo-enigma/issues" target="_blank" rel="noopener noreferrer">Visszajelzés, hibabejelentés</a></div>
-    <p><b>Adatvédelem:</b> a játék a pontszámot, a statisztikát, a beállításokat és a félbehagyott leosztást csak a saját böngésződben tárolja. Semmit nem küld el, sütit nem használ.</p>
+    <p><b>Adatvédelem:</b> a játék a pontszámot, a statisztikát, a beállításokat és a félbehagyott leosztást csak a saját böngésződben tárolja. A szerverre csak a barátos játék lépései és a beírt neved kerülnek, illetve ha hibát jelentesz, a leosztás lapjai, lépései, a beállítások és a megjegyzésed. Személyes adatot nem gyűjt, sütit nem használ.</p>
     <p><b>Források:</b> a szabályok és a stratégia az <a href="https://ultiblog.hu" target="_blank" rel="noopener noreferrer">ultiblog.hu</a> és Jánoska Levente – Zsigri: <i>A rablóulti szabályai</i> című könyve alapján. Tanuló tipp beállításnál a Tipp Kovács Endre <i>Ultikodex</i> című könyvének tanácsait is megmutatja (licit, talonletétel, kontra, kijátszás), saját szavainkkal, oldalszámmal; a botok játékát ez nem befolyásolja. Betűk: Atkinson Hyperlegible Next és Alegreya (SIL Open Font License).</p>
     <p class="copy">© 2026 Silye Gellért · <a href="https://github.com/silyegellerto" target="_blank" rel="noopener noreferrer">GitHub</a></p>
   </footer>
@@ -575,6 +577,7 @@ html{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:10
   <nav class="mlist" aria-label="Oldalak">
     <button id="mRules"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/></svg><span>Szabályok</span><i aria-hidden="true">›</i></button>
     <button id="mStats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 20V11M12 20V5M19 20v-6"/></svg><span>Statisztikám</span><i aria-hidden="true">›</i></button>
+    <button id="mReport"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg><span>Hiba bejelentése</span><i aria-hidden="true">›</i></button>
     <button id="mLog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg><span>Napló</span><i aria-hidden="true">›</i></button>
     <button id="mTour"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 9l5 3-5 3z"/></svg><span>Bemutató újra</span><i aria-hidden="true">›</i></button>
     <button id="mAbout"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/></svg><span>Névjegy és adatvédelem</span><i aria-hidden="true">›</i></button>
@@ -727,6 +730,8 @@ function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random
 
 let G=null;
 function addLog(t){G.log.push(t);}
+// lépésnapló a hibajelentéshez (replayReport ebből játssza vissza); a próbajátékok G-jében nincs acts, ott nem ír
+const rec=o=>{if(G.acts)G.acts.push(o);};
 
 // deal: ugyanazon leosztás újrajátszásához az eredeti lapok (azonosítók játékosonként)
 function newDeal(dealer,deal){
@@ -739,7 +744,7 @@ function newDeal(dealer,deal){
   G={dealer,fh,hands,talon:[],phase:'bid',turn:fh,bid:null,passes:0,lastAction:['','',''],log:[],
      decl:-1,ci:-1,trump:-1,trumpGame:false,trick:[],won:[[],[],[]],tcount:[0,0,0],trickNo:0,leader:-1,
      marr:[[],[],[]],ultiBroken:false,ultiWon:false,lastWinner:-1,played:[],result:null,revealed:false,talonPts:0,lastTrick:null,
-     deal:hands.map(h=>h.map(x=>x.id))};
+     deal:hands.map(h=>h.map(x=>x.id)),acts:[]};
   {const k=fh===0&&NAME[0]==='Te'?'Te kezdesz':NAME[fh]+' kezd';addLog(deal?`Újrajátszás: ugyanazok a lapok. ${k}, 12 lappal.`:`${k}, 12 lappal.`);}
 }
 const holding12=p=>G.hands[p].length===12;
@@ -772,6 +777,7 @@ function validateBid(p,disc,ci,suit){
 }
 // két passz után a licit visszajön a licittévőhöz: visszaveheti a saját talonját és emelhet, vagy marad
 function doPass(p){
+  rec({t:'pass',p});
   G.passes++;
   const own=G.bid&&G.bid.seat===p;
   G.lastAction[p]=own?'Marad':'Passz';addLog(own?`${NAME[p]}: marad a licitnél.`:`${NAME[p]}: passz`);
@@ -784,6 +790,7 @@ function concedeLoss(ci,kmult,q){
   return s;
 }
 function doConcede(p){
+  rec({t:'concede',p});
   if(G.phase==='bid'||G.phase==='trump'){const b=G.bid,c=CONTRACTS[b.ci];if(b.suit===-2)b.suit=[1,2,3].find(s=>!checkReq(G.hands[b.seat],b.ci,s))??1;G.decl=b.seat;G.ci=b.ci;G.trump=b.suit;G.trumpGame=isTrumpC(c);G.kmult=[{},{},{}];G.talonPts=G.talon.reduce((a,x)=>a+pts(x),0);}
   const c=CONTRACTS[G.ci],d=G.decl,defs=[0,1,2].filter(q=>q!==d);
   const rows=Object.entries(c.comps).map(([k,v])=>({k,v,label:COMP_NAMES[k],detail:'Bedobva, kontrázott áron',win:false,delta:-(k==='ulti'?3*v:2*v)}));
@@ -793,8 +800,9 @@ function doConcede(p){
   G.result={rows,change,declPts:0,defPts:0,conceded:true};G.phase='result';G.turn=-1;
   addLog(`${NAME[d]} bedobta a lapjait (${c.name}): ${change[d]} pont.`);
 }
-function doPickUp(p){G.hands[p].push(...G.talon);G.talon=[];G.lastAction[p]='Felvette';addLog(`${NAME[p]} felvette a talont.`);}
+function doPickUp(p){rec({t:'pickup',p});G.hands[p].push(...G.talon);G.talon=[];G.lastAction[p]='Felvette';addLog(`${NAME[p]} felvette a talont.`);}
 function doBid(p,disc,ci,suit){
+  rec({t:'bid',p,ci,suit,disc:disc.map(x=>x.id)});
   const ids=new Set(disc.map(x=>x.id));
   G.hands[p]=G.hands[p].filter(x=>!ids.has(x.id));
   G.talon=disc.slice();G.talonBy=p;
@@ -805,7 +813,7 @@ function doBid(p,disc,ci,suit){
   G.turn=nxt(p);
 }
 const COMP_NAMES={parti:'Parti',c40:'40-100',c20:'20-100',ulti:'Ulti',betli:'Betli',durch:'Durchmars'};
-function pickTrump(s){G.bid.suit=s;endBidding();}
+function pickTrump(s){rec({t:'trump',p:G.turn,s});G.bid.suit=s;endBidding();}
 function endBidding(){
   const b=G.bid,c=CONTRACTS[b.ci];
   if(b.suit===-2){G.phase='trump';G.turn=b.seat;addLog(`${NAME[b.seat]} licitje maradt: ${c.name}. Adu kiválasztása…`);return;}
@@ -837,6 +845,7 @@ function mustKontra(p,k){
 }
 function doKontra(p,list){
   if(p!==G.decl)for(const o of kontraOptions(p))if(mustKontra(p,o.k)&&!list.some(x=>x.k===o.k))list=list.concat([o]);
+  rec({t:'kontra',p,keys:list.map(o=>o.k)});
   const defs=[0,1,2].filter(q=>q!==G.decl);
   for(const {k} of list){
     if(p!==G.decl){for(const q of kontraCommon()?defs:[p])G.kmult[q][k]=2;addLog(`${NAME[p]}: kontra ${COMP_NAMES[k]}${kontraCommon()?' (közös a két védőé)':''}.`);}
@@ -849,6 +858,73 @@ function doKontra(p,list){
   if(G.kidx>=3)startPlay();else G.turn=G.kseq[G.kidx];
 }
 function startPlay(){G.phase='play';G.turn=G.decl;G.leader=G.decl;}
+// Egy játékos lépésének ellenőrzött végrehajtása: ugyanez dönt a szerveren (multiplayer) és a hibajelentés visszajátszásánál.
+// Hibaszöveggel tér vissza, ha a lépés most nem szabályos (ilyenkor az állapot nem változik).
+const NOT_TURN='Most nem te következel.';
+function applyAct(p,m){
+  switch(m.t){
+    case 'bid':{
+      if(G.phase!=='bid'||G.turn!==p||!holding12(p))return NOT_TURN;
+      const ids=Array.isArray(m.disc)?m.disc:[];
+      if(ids.length!==2||ids[0]===ids[1])return 'Jelölj ki pontosan 2 lapot a talonba.';
+      const disc=ids.map(id=>G.hands[p].find(x=>x.id===id));
+      if(disc.some(x=>!x))return 'Ez a lap nincs nálad.';
+      const c=Number.isInteger(m.ci)?CONTRACTS[m.ci]:null;
+      if(!c)return 'Válassz játékot.';
+      // alapból nem piros adus játéknál az adut a licit végén kell bemondani (-2); a botok előre is megadhatják
+      let suit=!isTrumpC(c)?-1:c.red?0:-2;
+      if(m.suit!=null){if(!(suitsFor(c).includes(m.suit)||(suit===-2&&m.suit===-2)))return 'Ezt az adut nem választhatod.';suit=m.suit;}
+      const e=validateBid(p,disc,m.ci,suit);if(e)return e;
+      doBid(p,disc,m.ci,suit);return null;}
+    case 'pickup':if(!canPickUp(p))return NOT_TURN;doPickUp(p);return null;
+    case 'pass':if(G.phase!=='bid'||G.turn!==p||holding12(p)||!G.bid)return NOT_TURN;doPass(p);return null;
+    case 'concede':{
+      const ok=(G.phase==='bid'&&G.turn===p&&!holding12(p)&&G.bid&&G.bid.seat===p)||(G.phase==='trump'&&G.turn===p)||(G.phase==='play'&&G.decl===p);
+      if(!ok)return 'Most nem dobhatod be.';doConcede(p);return null;}
+    case 'trump':
+      if(G.phase!=='trump'||G.turn!==p)return NOT_TURN;
+      if(![1,2,3].includes(m.s)||checkReq(G.hands[p],G.bid.ci,m.s))return 'Ezt az adut nem választhatod.';
+      pickTrump(m.s);return null;
+    case 'kontra':{
+      if(G.phase!=='kontra'||G.turn!==p)return NOT_TURN;
+      const opts=kontraOptions(p),keys=Array.isArray(m.keys)?m.keys:[];
+      if(keys.some(k=>!opts.some(o=>o.k===k)))return 'Erre most nem mondhatsz kontrát.';
+      doKontra(p,opts.filter(o=>keys.includes(o.k)));return null;}
+    case 'play':{
+      if(G.phase!=='play'||G.turn!==p||G.trick.length>=3)return NOT_TURN;
+      const card=legalCards(p).find(x=>x.id===m.id);
+      if(!card)return 'Ezt a lapot most nem teheted.';
+      playCard(p,card);return null;}
+  }
+  return 'Ismeretlen lépés.';
+}
+// Hibajelentés visszajátszása az eredeti osztásból és a lépésnaplóból (G.acts). Csak szabályos leosztást fogad el:
+// így a szerveren a jelentés semmi másra nem használható. A G-t és a neveket visszaállítja; az eredmény összefoglaló.
+function replayReport(rep){
+  const sG=G,sN=NAME.slice();
+  try{
+    if(!rep||typeof rep!=='object')return {err:'Hibás jelentés.'};
+    const {dealer,deal,acts}=rep;
+    if(![0,1,2].includes(dealer)||!Array.isArray(deal)||deal.length!==3||!Array.isArray(acts)||acts.length>300)return {err:'Hibás jelentés.'};
+    const fh=nxt(dealer),ids=deal.flat();
+    if(deal.some((h,p)=>!Array.isArray(h)||h.length!==(p===fh?12:10))||ids.length!==32||ids.some(i=>!Number.isInteger(i)||i<0||i>31)||new Set(ids).size!==32)return {err:'Hibás osztás.'};
+    NAME.splice(0,3,'Te','Gellért','Samu');
+    newDeal(dealer,deal);
+    for(let i=0;i<acts.length;i++){
+      const a=acts[i];if(!a||typeof a!=='object')return {err:`${i+1}. lépés: hibás.`};
+      if(G.phase==='play'&&G.trick.length===3)collectTrick();
+      if(a.t==='claim'||a.t==='badclaim'){
+        if(G.phase!=='play'||G.trick.length||!['decl','def','betli'].includes(a.side))return {err:`${i+1}. lépés: most nem lehet felmutatni.`};
+        if(a.t==='claim')markClaim(a.side);else badClaim(a.side);continue;}
+      if(![0,1,2].includes(a.p))return {err:`${i+1}. lépés: hibás játékos.`};
+      const e=applyAct(a.p,a);if(e)return {err:`${i+1}. lépés: ${e}`};
+    }
+    while(G.phase==='play'&&G.trick.length===3)collectTrick();
+    const c=G.ci>=0?CONTRACTS[G.ci]:G.bid?CONTRACTS[G.bid.ci]:null;
+    return {ok:true,phase:G.phase,contract:c?c.name:'',decl:G.decl,trump:G.trump,change:G.result?G.result.change:null,log:G.log.slice()};
+  }catch(e){return {err:'Hibás jelentés.'};}
+  finally{G=sG;NAME.splice(0,3,...sN);}
+}
 function beats(a,b){
   const tg=G.trumpGame,t=G.trump;
   if(tg){if(a.s===t&&b.s!==t)return true;if(a.s!==t&&b.s===t)return false;}
@@ -882,6 +958,7 @@ function legalRaw(p){
   return h.slice();
 }
 function playCard(p,card){
+  rec({t:'play',p,id:card.id});
   G.hands[p]=G.hands[p].filter(x=>x.id!==card.id);
   G.trick.push({p,c:card});G.played.push(card);
   const c=CONTRACTS[G.ci];
@@ -940,6 +1017,7 @@ function payRows(rows){
 }
 // hibás felmutatás (multiplayer): a felmutató fél veszít, mintha a játék végén így dőlt volna el (felvevőnél bukott, védőnél nyert játék)
 function badClaim(side){
+  rec({t:'badclaim',side});
   const c=CONTRACTS[G.ci],d=G.decl,win=side==='def';
   const rows=Object.entries(c.comps).map(([k,v])=>({k,v,label:COMP_NAMES[k],detail:'Hibás felmutatás',win,delta:win?v:-(k==='ulti'?2*v:v)}));
   const change=payRows(rows);
@@ -1896,10 +1974,13 @@ function claimText(side){
     :side==='decl'?`innentől minden ütés ${me?'a tiéd':NAME[d]+'é'}`:`innentől minden ütés a védőké`;
 }
 // a felmutatás után a maradékot a gép lejátssza (a felmutató fél a keresés szerinti lapot teszi), így a pontozás a szokásos
-function resolveClaim(side){
-  const who=claimers(side);
+function markClaim(side){
+  const who=claimers(side);rec({t:'claim',side});
   G.claimShow={side,who,rest:G.hands.map(h=>h.map(x=>({...x}))),from:G.trickNo};
   addLog(`${claimVerb(who,false)}: ${claimText(side)}.`);
+}
+function resolveClaim(side){
+  markClaim(side);
   const ctrl=p=>side==='def'?p!==G.decl:p===G.decl;
   let guard=0;
   while(G.phase==='play'&&guard++<40){
@@ -2751,7 +2832,8 @@ function renderPanel0(el){
       if(!REV.an)REV.an=buildAnalysis();
       h+=`<div class="analysis"><h3>Mi lett volna jobb?</h3>${REV.an}<div class="row"><button class="btn" id="nextBtn2">Következő osztás</button></div></div>`;
     }
-    el.innerHTML=h;$('nextBtn').onclick=()=>nextDeal();if($('replayBtn'))$('replayBtn').onclick=()=>nextDeal(true);
+    h+='<p class="small" style="margin:10px 0 0"><button class="linkbtn" id="repBtn" style="padding:0">Hibát láttál ebben a leosztásban? Jelentsd be.</button></p>';
+    el.innerHTML=h;$('nextBtn').onclick=()=>nextDeal();if($('replayBtn'))$('replayBtn').onclick=()=>nextDeal(true);$('repBtn').onclick=reportOpen;
     if($('nextBtn2'))$('nextBtn2').onclick=nextDeal;
     if($('anBtn'))$('anBtn').onclick=()=>{REV.show=true;render();};
     return;
@@ -3243,6 +3325,24 @@ document.addEventListener('keydown',e=>{
 });
 $('tourAgain').onclick=()=>{try{localStorage.removeItem(TIPKEY);}catch(e){}TIPS_SEEN=new Set();startTour();};
 // Napló és Névjegy a menüből (alkalmazás-nézetben nincs lábléc és napló az oldalon); a Névjegy a lábléc szövegét mutatja
+// ---- hibajelentés: az eredeti osztás és a lépésnapló (G.acts) a szerverre; a szerver visszajátssza, csak szabályosat tárol ----
+function reportOpen(){
+  if(MP)return;
+  if(!G||!G.acts||!G.deal){infoSheet('<h2>Hiba bejelentése</h2><p>Ehhez a leosztáshoz nincs lépésnapló (még a hibajelentés előtt kezdődött). A következő leosztástól már küldhetsz jelentést.</p>');return;}
+  infoSheet(`<h2>Hiba bejelentése</h2><p>Elküldjük a fejlesztőnek ezt a leosztást: a lapokat, a talont, minden licitet és lépést, valamint a beállításaidat. Ebből pontosan visszajátszható, mi történt. Személyes adatot nem küldünk.</p>
+    <div class="mpf"><label for="repTxt">Mi volt a gond? (nem kötelező)</label><textarea id="repTxt" maxlength="500" rows="3" placeholder="Például: Samu partinál ászt tett a talonba."></textarea></div>
+    <p class="err" id="repErr" role="alert"></p>`);
+  // az Elküldöm a Bezár mellé kerül, a Bezár itt Mégse
+  $('closeInfo').insertAdjacentHTML('beforebegin','<button class="btn" id="repGo">Elküldöm</button>');$('closeInfo').className='btn ghost';$('closeInfo').textContent='Mégse';
+  $('repGo').onclick=async()=>{
+    const b=$('repGo');b.disabled=true;b.textContent='Küldés…';$('repErr').textContent='';
+    let r=null;
+    try{const res=await fetch('/api/hiba',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({dealer:G.dealer,deal:G.deal,acts:G.acts,settings:{risk:RISK,tip:SET.tip??0},comment:$('repTxt').value})});r=await res.json();}catch(e){}
+    if(r&&r.ok){$('infoSheet').innerHTML=`<h2>Köszönöm!</h2><p>A hibajelentés megérkezett, a száma: <b>#${r.id}</b>. Ha szólsz a fejlesztőnek, elég ezt a számot megadnod.</p><div class="row" style="margin-top:14px"><button class="btn" id="closeInfo">Bezár</button></div>`;$('closeInfo').onclick=()=>$('infoOv').classList.remove('show');return;}
+    $('repErr').textContent=r&&r.msg?r.msg:'Nem sikerült elküldeni: nincs kapcsolat a szerverrel. Próbáld újra később.';b.disabled=false;b.textContent='Elküldöm';
+  };
+}
+$('mReport').onclick=reportOpen;
 function infoSheet(html){$('menuOv').classList.remove('show');$('infoSheet').innerHTML=html+`<div class="row" style="margin-top:14px"><button class="btn" id="closeInfo">Bezár</button></div>`;$('closeInfo').onclick=()=>$('infoOv').classList.remove('show');$('infoOv').classList.add('show');}
 $('mLog').onclick=()=>infoSheet(`<h2>Napló</h2>${G&&G.log.length?`<ol class="loglist">${G.log.map(t=>`<li>${t}</li>`).join('')}</ol>`:'<p class="small">Még üres.</p>'}`);
 $('mAbout').onclick=()=>{const f=document.querySelector('footer.foot');infoSheet(`<h2>Névjegy és adatvédelem</h2>${[...f.querySelectorAll('p')].map(p=>p.outerHTML).join('')}<div class="row" style="margin-top:10px"><a class="btn ghost" href="https://github.com/silyegellerto/cuddly-octo-enigma/issues" target="_blank" rel="noopener noreferrer">Visszajelzés, hibabejelentés</a></div>`);};
