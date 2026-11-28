@@ -909,7 +909,7 @@ function replayReport(rep){
     const fh=nxt(dealer),ids=deal.flat();
     if(deal.some((h,p)=>!Array.isArray(h)||h.length!==(p===fh?12:10))||ids.length!==32||ids.some(i=>!Number.isInteger(i)||i<0||i>31)||new Set(ids).size!==32)return {err:'Hibás osztás.'};
     NAME.splice(0,3,'Te','Gellért','Samu');
-    newDeal(dealer,deal);
+    newDeal(dealer,deal);G.log[0]=G.log[0].replace('Újrajátszás: ugyanazok a lapok. ',''); // a jelentés nem újrajátszás
     for(let i=0;i<acts.length;i++){
       const a=acts[i];if(!a||typeof a!=='object')return {err:`${i+1}. lépés: hibás.`};
       if(G.phase==='play'&&G.trick.length===3)collectTrick();

@@ -32,11 +32,12 @@ nincs benne. Egyelőre csak egyjátékos módban (multiplayerben a többiek lapj
 
 ## Beállítás (egyszer)
 
+0. A Cloudflare „ulti - csak GET es HEAD” biztonsági szabálya kivételt kapott: `and not (http.request.method eq "POST" and http.request.uri.path eq "/api/hiba")` (2026.11.29.), különben a beküldést a Cloudflare blokkolja.
 1. Titkos kulcs: `npx wrangler secret put REPORT_KEY` (vagy Cloudflare → Workers & Pages → rabloulti → Settings →
    Variables and Secrets → Secret). Kulcs nélkül a beküldés 503-at ad, az olvasás 403-at.
 2. Telepítés: a `Reports` tárolót a `wrangler.jsonc` `v2` migrációja hozza létre az első telepítéskor.
-3. Hogy Claude is olvashassa: claude.ai → Beállítások → Képességek → engedélyezett domainek: `ulti.silyegellert.cc`,
-   és a kulcsot add meg a beszélgetésben (a repóba soha ne kerüljön).
+3. Claude a Chrome-bővítményen át olvassa (a sandbox nem éri el a domaint, a szervezeti fiókban a domain-engedélyezés nem elérhető):
+   a kulcsot Gellért adja meg a beszélgetésben (a repóba soha ne kerüljön).
 
 ## Helyi próba
 
