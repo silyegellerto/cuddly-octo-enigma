@@ -1395,15 +1395,15 @@ function chooseBid(h,minCi){
 }
 function shouldConcede(cur,ci){const v=typeof cur==='number'?cur:cur.ev;return v< -concedeLoss(ci,null,1)-0.5;}
 function ownRaise(p){const min=minBidIndex(),b=min<CONTRACTS.length?chooseBid([...G.hands[p],...G.talon],min):null,cur=evalCurrent(G.hands[p],G.talon,G.bid.ci,G.bid.suit);return {b,cur,yes:!!(b&&b.ev>0.5&&b.ev>cur.ev+RISK_RAISE[RISK])};}
-// parti kontra a védők bemondás-előnye alapján (óvatos, normál, merész): ennyi különbség kell
-const PARTI_MARGIN=[60,40,40];
+// parti kontra (óvatos, normál, merész): ennyi adu kell egyenlő bemondásnál; a védők minden 20-as
+// bemondás-előnye kettővel kevesebbet kíván (gépi mérés, 2200 leosztás, 2026.11.30.)
+const PARTI_BASE=[5,4,3];
 function kontraDecision(p,k){
   if(mustKontra(p,k))return true;
   const J=kontraJudge(p,k),y=J.yes;
   if(J.marg)return true;
   if(p===G.decl)return y;
   if(RISK===0)return y&&(!G.trumpGame||handFacts(G.hands[p],G.trump).ut>=2);
-  if(RISK===2&&!y&&G.trumpGame&&k!=='durch')return G.hands[p].filter(x=>x.s===G.trump).length>=3;
   return y;
 }
 function pickupDecision(p){
@@ -1724,41 +1724,43 @@ function kontraJudge(p,k){
   if(mustKontra(p,k))return {yes:true,why:`${COMP_NAMES[k]}: a felvevő kényszervállalást tett (${k==='c40'?'a 40':'a 20'} nélkül mondta), és nálad van ${k==='c40'?'az adu király vagy felső':'egy nem adu király vagy felső'}. ${BOOK}: a kényszervállalást annak a védőnek kötelező megkontráznia, akinél a kulcslap van.`};
   const pa=partnerOf(p);
   if(isTrumpC(c)&&k!=='durch'){
-    const f=handFacts(h,t),st=trumpStats(h,t);
+    const f=handFacts(h,t);
     const tops=[f.hasA?'ász':'',f.hasX?'X':''].filter(Boolean);
     const desc=`${f.n} adud van${tops.length?' ('+tops.join(', ')+')':''}, ${f.ut} ütőlapod`;
     if(k==='parti'){
       const pm=G.marr[pa].reduce((a,m)=>a+m.v,0),mm=G.marr[p].reduce((a,m)=>a+m.v,0);
-      const bookY=pm>=20&&mm>=20&&f.ut>=2;
       // bemondás-előny: a védők 20/40-ei a felvevőéhez képest (mind ismert a kontra előtt)
       const Am=G.marr[G.decl].reduce((a,m)=>a+m.v,0),mg=pm+mm-Am,need=Math.max(0,Math.ceil((90+Am-pm-mm)/20)*10);
-      const MG_P={'-20':5,0:38,20:43,40:70,60:85},mgP=MG_P[Math.max(-20,Math.min(60,mg))];
-      const margY=mg>=PARTI_MARGIN[RISK];
-      const mtxt=`A védők bemondásai összesen ${pm+mm}, a felvevőé ${Am}: a 90 kártyapontból (ászok, X-ek, utolsó ütés) nektek ${need} is elég. Gépi lejátszások szerint ilyen bemondás-különbségnél a parti az esetek kb. ${mgP}%-ában bukik el.`;
-      const y=margY||bookY||st.S>=3.6||(f.n>=4&&tops.length>=1&&st.aces>=1);
-      if(margY)return {yes:true,marg:true,why:`Parti: ${mtxt} Ezért a parti kontrája megéri, akkor is, ha kevés az ütőlapod (${desc}).`};
-      return {yes:y,why:`Parti: ${desc}. ${mg>=20?mtxt+' ':''}${bookY?`${BOOK}: a társad is bemondott ${pm}-at, nálad is van ${mm}, és van két ütőlapod, így joggal kontrázhatod.`:y?'Ez erős védőlap, a parti elbukhat.':'Ez kevés ahhoz, hogy biztosan megfogjátok.'}`};
+      const MG_P={'-20':17,0:37,20:55,40:80,60:88},mgP=MG_P[Math.max(-20,Math.min(60,mg))];
+      const nT=PARTI_BASE[RISK]-mg/10;
+      const mtxt=`${pm+mm+Am?`A védők bemondásai összesen ${pm+mm}, a felvevőé ${Am}: a 90 kártyapontból (ászok, X-ek, utolsó ütés) nektek ${need} is elég. `:''}Gépi lejátszások szerint ${pm+mm+Am?'ilyen bemondás-különbségnél':'bemondások nélkül'} a parti az esetek kb. ${mgP}%-ában bukik el.`;
+      if(nT<=0)return {yes:true,marg:true,why:`Parti: ${mtxt} Ezért a parti kontrája megéri, akkor is, ha kevés az adud és az ütőlapod (${desc}).`};
+      const y=f.n>=nT;
+      return {yes:y,why:`Parti: ${desc}. ${mtxt} ${nT>6?'Ekkora hátrányban a kontra nem éri meg.':`Ennél a különbségnél ${nT} adutól éri meg kontrázni${y?', ez megvan.':', ehhez kevés az adud.'}`}`};
     }
     if(k==='c40'||k==='c20'){
-      let y=f.n>=4||(f.n>=3&&f.ut>=2)||(f.n>=2&&f.ut>=2&&f.voids>=1);
+      let y=f.n>=4||(f.n>=3&&f.ut>=3);
       if(KV){
         const two=suitCount(h)<=2;
         // Kovács: kétszínű lap vagy sok adu, mellette ütőlap; 20-100-nál legalább két X/ász hazavitele kell
         if(!y&&two&&f.ut>=1&&f.n>=2)return {yes:true,why:`${COMP_NAMES[k]}: ${desc}, és csak két színed van. ${kov('115-120','a vállalás kontrája indokolt, ha a védőnek kétszínű lapja vagy sok aduja van, mellette ütőlappal')}.`};
         if(y&&k==='c20'&&f.ut<2)return {yes:false,why:`${COMP_NAMES[k]}: ${desc}. ${kov('85-90','a 20-100-at csak akkor kontrázd, ha a lapod alapján legalább két 10-est biztosan hazaviszel')}. Ehhez kevés az ütőlapod.`};
       }
-      return {yes:y,why:`${COMP_NAMES[k]}: ${desc}${f.voids?', színhiányod is van':''}. ${BOOK}: csak megfelelő laperővel, kellő aduval és ütőlappal, esetleg színhiánnyal érdemes kontrázni. ${y?'Ez megvan.':'Ez most hiányzik.'}`};
+      return {yes:y,why:`${COMP_NAMES[k]}: ${desc}${f.voids?', színhiányod is van':''}. ${BOOK}: csak megfelelő laperővel, kellő aduval és ütőlappal érdemes kontrázni. Gépi lejátszások szerint ehhez 4 adu, vagy 3 adu és 3 ütőlap kell, kevesebbel a felvevő többnyire megcsinálja. ${y?'Ez megvan.':'Ez most hiányzik.'}`};
     }
     if(k==='ulti'){
-      const y=f.n>=4||(f.n===3&&f.ut>=2);
+      const y=f.n>=4;
       if(KV&&y){const big=bigTrumps(h,t);
         if(big<2&&f.n<5)return {yes:false,why:`Ulti: ${desc}. ${kov('115-120','az ultimó kontrája akkor indokolt, ha legalább három nagy ütőértékű adud (ász, X, király) és ütőlapod van; támpont nélkül a kontrázó is könnyen rajtaveszt (61-66. o.)')}. Neked ${big} ilyen adud van, ez kevés.`};}
-      return {yes:y,why:`Ulti: ${desc}. ${BOOK}: az ulti kontrája 3-4 aduval és néhány ütőlappal indokolt. ${y?'Ez megvan, jó eséllyel leütitek a VII-est.':'Ehhez kevés a lapod.'}`};
+      return {yes:y,why:`Ulti: ${desc}. ${BOOK}: az ulti kontrája 3-4 aduval és néhány ütőlappal indokolt. Gépi lejátszások szerint 3 adu kevés: ilyenkor a felvevő az esetek kb. háromnegyedében megcsinálja az ultit, és a kontrával a veszteség is nő. ${y?'Legalább 4 adud van, jó eséllyel leütitek a VII-est.':'Ehhez kevés az adud, legalább 4 kellene.'}`};
     }
   }
-  if(k==='betli'){let low=0;for(let s=0;s<4;s++)if(h.some(x=>x.s===s&&x.r<=1))low++;const y=low>=3;
+  if(k==='betli'){let low=0;for(let s=0;s<4;s++)if(h.some(x=>x.s===s&&x.r<=1))low++;
+    // gépi mérés: a sima betli kb. az esetek felében bukik, a drágább betlik csak minden ötödikben
+    const sima=c.name==='Betli',y=low>=(sima?2:4);
     if(KV&&!y&&low>=2&&suitCount(h)<=3)return {yes:true,why:`Betli: ${low} színben van VII-esed vagy VIII-asod, és színhiányod is van. ${kov('115-120','a betlit kétszínű lappal, aránytalan színelosztással vagy színhiánnyal érdemes kontrázni: a hiányzó színben eldobhatod a veszélyes lapjaidat')}.`};
-    return {yes:y,why:`Betli: ${low} színben van VII-esed vagy VIII-asod. ${y?'Alá tudsz bújni, így a felvevőnek kell ütnie.':'Kevés kis lapod van, könnyen te ütsz helyette.'} ${BOOK}: a betli kontrája egyéni, és itt dönt leginkább a lapelosztás.`};}
+    return {yes:y,why:`Betli: ${low} színben van VII-esed vagy VIII-asod. ${y?'Alá tudsz bújni, így a felvevőnek kell ütnie. ':low<2?'Kevés kis lapod van, könnyen te ütsz helyette. ':''}${sima?'Gépi lejátszások szerint a sima betli az esetek kb. felében elbukik, így már két ilyen színnel megéri kontrázni.':'A drágább betlit erősebb lappal mondják: gépi lejátszások szerint 5 esetből 4-szer teljesül, ezért csak négy ilyen színnel éri meg kontrázni.'} ${BOOK}: a betli kontrája egyéni, és itt dönt leginkább a lapelosztás.`};}
+  if(!isTrumpC(c))return {yes:false,why:`Durchmars: gépi lejátszások szerint szín nélküli durchmars ellen a kontra ritkán jön be, a felvevő 5 esetből 4-ben megcsinálja. ${BOOK}: durchmars ellen ritkán van ellenjáték, a fontos lapokat az utolsó ütésekre kell megtartani.`};
   const y=[0,1,2,3].some(s=>{const cs=h.filter(x=>x.s===s);return cs.length>=3&&cs.some(x=>x.r>=6);});
   return {yes:y,why:`Durchmars: ${y?'Van egy hosszú színed magas lappal, ebből lehet egy ütésed.':'A durchmars ellen nehéz védekezni, ehhez hosszú, magas lapos szín kellene.'} ${BOOK}: durchmars ellen ritkán van ellenjáték, a fontos lapokat az utolsó ütésekre kell megtartani.`};
 }
@@ -2144,7 +2146,8 @@ function botChoose(p){
     if(decl&&outTr.length&&myTr.length){const hi=maxBy(myTr,P);if(P(hi)>Math.max(...outTr.map(P)))return R(hi,'A legerősebb kint lévő adu nálad van. Húzd ki az ellenfelek aduit, hogy később ne üssék le a színes lapjaidat.');}
     if(decl&&c.comps.ulti&&outTr.length){
       const my=myTr.filter(x=>x.r!==0);
-      if(my.length>outTr.length)return R(maxBy(my,P),`${BOOK}: ultinál gyűjtsd be az ellenfelek aduit. Több adud van, mint nekik összesen, így minden aduhívással fogynak az övéik, és a VII-esed a végén egyedül marad.`);
+      // ide csak akkor jutunk, ha a legerősebb kint lévő adu nem nálunk van: kis aduval húzunk, az X-et nem adjuk oda az ásznak
+      if(my.length>outTr.length)return R(minBy(my,P),`${BOOK}: ultinál gyűjtsd be az ellenfelek aduit. Több adud van, mint nekik összesen, így minden aduhívással fogynak az övéik, és a VII-esed a végén egyedül marad. A legerősebb adu (${cardName(maxBy(outTr,P))}) még kint van, ezért a legkisebb aduddal húzol: a felülütési kényszer miatt nagyobbat kell rátenniük, a nagy adujaid pedig megmaradnak.`);
     }
     if(decl&&(c.comps.c40||c.comps.c20)&&outTr.some(x=>x.r===7)){
       const kf=myTr.filter(x=>x.r===5||x.r===6);

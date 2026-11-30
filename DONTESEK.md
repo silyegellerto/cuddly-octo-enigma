@@ -58,7 +58,15 @@ Forrás: <https://ultiblog.hu/a-talonozas/>
 ## Licit, kontra, játékmenet
 
 - A sikertelen durchmars vagy betli a leosztást nem állítja meg, ha még más része is van; ha minden rész eldőlt, a leosztás véget ér (`allDecided`). Partis játék a végéig megy.
-- A **parti kontrázható** a védők 20+20-ával is (`PARTI_MARGIN = [60,40,40]`).
+- **Kontrahatárok gépi mérésből** (Gellért, 2026.11.30.; az ultivitamin.hu készítőjének jelzése után: „kontrázik, amikor nem kell, nem kontrázik, amikor kell”). 2200 bot-leosztás, mindkét védő lapja és a kimenet; a kontra akkor jó, ha a rész 50%-nál gyakrabban bukik. A mérés előtt: ulti-kontra 37%, 40-100-kontra 36%, szín nélküli durchmars kontrája 21% (rossz); parti +20 bemondás-előnynél kontra nélkül 55% bukás (kimaradt). Most:
+  - **Parti:** egyenlő bemondásnál 4 adu kell, a védők minden 20-as előnye kettővel kevesebbet kíván (+20: 2 adu, +40: mindig), 20 hátrányban nincs kontra. `PARTI_BASE = [5,4,3]` (óvatos, normál, merész); óvatosnál a szokásos „2 ütőlap” szűrő is él, ha nem a bemondások döntenek. A régi `PARTI_MARGIN`, a könyv „mindkét védő bemondott” szabálya és a laperő-pontszám kikerült a döntésből.
+  - **Ulti:** csak 4 adutól (3 aduval a felvevő kb. háromnegyedében megcsinálja).
+  - **40-100 / 20-100:** 4 adu, vagy 3 adu és 3 ütőlap.
+  - **Betli:** a sima betlit (kb. 50%-ban bukik) már 2 kis lapos (VII/VIII) színnel, a drágább betliket (kb. 20%-ban buknak) csak 4-gyel.
+  - **Szín nélküli durchmars** (főleg Redurchmars): nincs kontra. Adus durchmars ellen marad a régi szabály (75%-ban bukik).
+  - Merész kockázatnál a korábbi „3 aduval mindig kontra” kikerült (ultinál és 40-100-nál veszteséges volt); a merészség most csak a partinál van (`PARTI_BASE`).
+  - A Tipp szövege a mért arányokat írja (`MG_P` is frissítve).
+- **Ultis aduhúzás** (Gellért, 2026.11.30.): ha a felvevőnél több adu van, mint a védőknél, de a legerősebb kint lévő adu (jellemzően az ász) nem nála van, a **legkisebb** (nem VII-es) aduval húz, nem a legnagyobbal: az X-et nem adja oda az ásznak, a felülütési kényszer miatt a védőnek kell nagyot tennie. Mérés: ultis leosztásonként átlag +0,5 pont a felvevőnek (1063 leosztás, 70 javult, 8 romlott).
 - Sima durchmars színtelen sorrenddel megy (MAUSZ szerint), adus változatnál az adu sorrend.
 - **Felmutatás** („Felmutatom”): ha egy ütés elején biztos, hogy minden ütés az egyik félé. Mindkét irányban működik. A botok maguktól felmutatnak, ilyenkor a két bot maradék lapja is látszik.
   - **Csak a felmutató tudása alapján biztos esetben** (`claimSafe`): minden lehetséges lapelosztásnál biztos legyen. Tudás: a saját lap (védőknél a két védőé együtt), a kiment lapok, felvevőnél a talon, a bemondásokból ismert lapok, a kiderült színhiányok. A rejtett lapokat a keresés a felmutatónak legrosszabb módon, de szabályosan osztja ki. Hibás volt: korábban a gép a valódi, eltakart lapokat is figyelembe vette (lyukas betlinél is felajánlotta).

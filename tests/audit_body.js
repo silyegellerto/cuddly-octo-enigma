@@ -78,6 +78,24 @@ newDeal(0);
  ok('önrablás: ugyanaz a vállalás nem mondható újra',!!validateBid(p,G.hands[p].slice(0,2),ci,-2));
  ok('ulti (4+1) után betli (5) mondható',CONTRACTS.findIndex(c=>c.name==='Betli')>=minBidIndex());
  ok('ulti után 40-100 nem mondható',CONTRACTS.findIndex(c=>c.name==='40-100')<minBidIndex());}
+// ultis aduhúzás: kint lévő adu ásznál nem az X-szel húz (az ász elütné), hanem a legkisebb aduval
+{newDeal(0);const ci=CONTRACTS.findIndex(c=>c.name==='Ulti');
+ G.hands[0]=[C(0,3),C(0,6),C(0,2),C(0,1),C(0,0),C(1,7),C(1,3),C(2,7),C(2,6),C(3,7)];
+ G.hands[1]=[C(0,7),C(0,4),C(1,6),C(1,5),C(1,4),C(2,3),C(2,5),C(3,3),C(3,6),C(3,5)];
+ G.hands[2]=[C(0,5),C(1,2),C(1,1),C(1,0),C(2,4),C(2,2),C(2,1),C(3,4),C(3,2),C(3,1)];G.talon=[C(2,0),C(3,0)];
+ Object.assign(G,{decl:0,ci,trump:0,trumpGame:true,kmult:[{},{},{}],marr:[[],[],[]],phase:'play',turn:0,leader:0,trick:[],played:[],hist:[],trickNo:0,tcount:[0,0,0],ultiLock:true});
+ const x=botChoose(0);ok('ulti: kint lévő adu ásznál a legkisebb aduval húz, nem az X-szel',x.id===C(0,1).id,cardName(x));}
+// kontra: a gépi mérés alapján beállított határok (normál kockázat, a védő az 1-es)
+{newDeal(0);const K=(name,h,k,marr)=>{G.ci=CONTRACTS.findIndex(c=>c.name===name);Object.assign(G,{decl:0,trump:0,trumpGame:isTrumpC(CONTRACTS[G.ci]),forced:null,kmult:[{},{},{}],marr:marr||[[],[],[]]});G.hands[1]=h;return kontraDecision(1,k);};
+ const side=[C(1,7),C(1,3),C(2,1),C(2,2),C(3,1),C(3,2),C(3,4)];
+ ok('kontra: ulti 3 aduval nem, 4 aduval igen',!K('Ulti',[C(0,7),C(0,3),C(0,2),...side],'ulti')&&K('Ulti',[C(0,7),C(0,2),C(0,1),C(0,4),...side.slice(1)],'ulti'));
+ const n=(k,extra)=>[C(0,7),C(0,6),C(0,5),C(0,4),C(0,3)].slice(0,k).concat([C(1,0),C(1,1),C(1,2),C(2,0),C(2,1),C(2,2),C(3,0),C(3,1),C(3,2),C(3,3)]).slice(0,10);
+ const p20=[[],[],[{s:2,v:20}]],d20=[[{s:3,v:20}],[],[]];
+ ok('kontra: parti +20 előnynél 2 aduval igen, 1-gyel nem',K('Parti',n(2),'parti',p20)&&!K('Parti',n(1),'parti',p20));
+ ok('kontra: parti bemondás nélkül 4 aduval igen, 3-mal nem; 20 hátrányban 5-tel sem',K('Parti',n(4),'parti')&&!K('Parti',n(3),'parti')&&!K('Parti',n(5),'parti',d20));
+ ok('kontra: szín nélküli durchmars ellen nincs',!K('Redurchmars',[C(0,7),C(0,6),C(0,5),C(1,7),C(1,6),C(1,5),C(2,0),C(2,1),C(3,0),C(3,1)],'durch'));
+ const lo2=[C(0,0),C(1,1),C(0,4),C(1,4),C(2,4),C(2,5),C(3,4),C(3,5),C(2,6),C(3,6)];
+ ok('kontra: sima betlit 2 kis lapos színnel igen, a piros betlit 3-mal sem',K('Betli',lo2,'betli')&&!K('Piros betli',[...lo2.slice(0,9),C(2,0)],'betli'));}
 ok('bukott ulti: kontra nélkül 2x, kontrával 3x, rekontrával 5x',defGain({k:'ulti',v:4,win:false,delta:-8},1)===8&&defGain({k:'ulti',v:4,win:false,delta:-8},2)===12&&defGain({k:'ulti',v:4,win:false,delta:-8},4)===20);
 {newDeal(1);const ci=CONTRACTS.findIndex(c=>c.name==='Piros parti');const p=G.turn;doBid(p,G.hands[p].slice(0,2),ci,0);G.decl=p;G.ci=ci;G.kmult=[{},{},{}];
  const before=G.result;doConcede(p);const ch=G.result.change;ok('bedobás: piros parti védőnként 4',ch.filter((x,i)=>i!==p).every(x=>x===4));}
